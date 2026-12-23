@@ -213,8 +213,17 @@ const REVIEW_CONVERSATION_SEEN_SKEW_MS = 60_000;
 
 const REVIEWER_SEPARATE_FOLLOWUP_COMMENT_PREFIX =
   `${REVIEWER_GITHUB_COMMENT_PREFIX} **Separate follow-up suggested (non-blocking):**`;
-const REVIEW_GITHUB_TOOL_INSTRUCTION =
-  "Use the `gh` CLI for GitHub inspection and comments. Post every comment so it publishes immediately, and never leave an unsubmitted review behind: its comments are visible only to you, and while it is open it captures every later inline comment on this PR. The working directory persists for this PR, so reuse any existing checkout or artifacts.";
+export const STATIC_REVIEW_INSTRUCTION = [
+  "Perform static review only, even if repository instructions or previous reviews suggest local validation.",
+  "Do not install dependencies or tools, run tests (even a single test), build code,",
+  "run linters or type checkers, start services, or execute project code or scripts.",
+  "Rely on CI for execution. Inspect code, diffs and CI logs. Flag missing evidence.",
+].join(" ");
+
+const REVIEW_TOOL_INSTRUCTIONS = [
+  STATIC_REVIEW_INSTRUCTION,
+  "Use the `gh` CLI for GitHub inspection and comments. Post every comment so it publishes immediately, and never leave an unsubmitted review behind: its comments are visible only to you, and while it is open it captures every later inline comment on this PR. The working directory persists for this PR, so reuse any existing checkout or artifacts.",
+].join("\n");
 
 // Prescriptive on purpose. The failure these rules prevent is invisible to the
 // round that causes it: GitHub answers a GraphQL thread reply with a comment URL
@@ -639,22 +648,17 @@ export function buildReviewWrapperPrompt(
     base,
     "",
     "Cortex City review protocol:",
-    REVIEW_GITHUB_TOOL_INSTRUCTION,
+    REVIEW_TOOL_INSTRUCTIONS,
     ...buildReviewSourceContext(
       target,
       source === "task" ? config.reviewer_agent_prompt : undefined
     ),
     "",
-    "- Start the generated review with `## Summary` and put the summary before any findings.",
     [
-      "- The `## Summary` must always be a standalone, self-contained description of",
-      "the PR in its current state, written for a reader who has not seen any prior",
-      "review or summary. Describe what the PR does and your assessment of it as it",
-      "stands now. Do not write it as an update or a diff against a previous review:",
-      "no references to an earlier summary, to what changed since last time, or to",
-      'comments being "addressed", "resolved", or "still unresolved". Any such',
-      "follow-up or delta reasoning belongs in your GitHub comments and the agent",
-      "status only, never in the summary.",
+      "- Start the generated review with `## Summary` before any findings.",
+      "Describe and assess the current PR for a reader unfamiliar with prior reviews.",
+      "Keep comparisons with previous summaries, changes since last review, and",
+      "comment resolution history exclusively in GitHub comments and agent status.",
     ].join(" "),
     "- Then include `## Agent Status` with one exact line: `Agent status: <status>`.",
     `- The status must be one of: ${REVIEW_AGENT_STATUSES.join(", ")}.`,
@@ -945,7 +949,7 @@ export function buildReviewReplyPrompt(
     ].join(" "),
     "",
     "Cortex City reply round protocol:",
-    REVIEW_GITHUB_TOOL_INSTRUCTION,
+    REVIEW_TOOL_INSTRUCTIONS,
     ...buildReviewSourceContext(
       target,
       source === "task" ? config.reviewer_agent_prompt : undefined
@@ -1072,7 +1076,7 @@ export function buildReviewTier1Prompt(
     ].join(" "),
     "",
     "Cortex City verification round protocol:",
-    REVIEW_GITHUB_TOOL_INSTRUCTION,
+    REVIEW_TOOL_INSTRUCTIONS,
     ...buildReviewSourceContext(
       target,
       source === "task" ? config.reviewer_agent_prompt : undefined
@@ -2679,7 +2683,7 @@ async function askFollowupUnderLock(
         : undefined
     ),
     "",
-    REVIEW_GITHUB_TOOL_INSTRUCTION,
+    REVIEW_TOOL_INSTRUCTIONS,
     `PR URL: ${prUrl}`,
     isSummaryStale
       ? `The cached summary was generated for ${cached.summary_head_sha}, but the current head is ${cached.head_sha}. Answer against the current PR state when the latest code matters.`
@@ -2737,7 +2741,7 @@ async function askFollowupUnderLock(
     "</summary>",
     "",
     "The user is asking a follow-up question. Use the summary plus any tools you have to answer.",
-    REVIEW_GITHUB_TOOL_INSTRUCTION,
+    REVIEW_TOOL_INSTRUCTIONS,
     ...buildReviewSourceContext(
       cached,
       reviewSourceOf(cached) === "task"

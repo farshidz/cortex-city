@@ -7,6 +7,7 @@ import {
   resolveReviewOpts,
   resolveReviewRunTimeoutMs,
   spawnRuntime,
+  STATIC_REVIEW_INSTRUCTION,
 } from "./review-runner";
 import { readConfig } from "./store";
 import type { ReviewSummary } from "./types";
@@ -51,6 +52,7 @@ export function buildReviewRetroPrompt(
 
   return [
     DEFAULT_REVIEW_RETRO_PROMPT,
+    STATIC_REVIEW_INSTRUCTION,
     "",
     "## Pull request outcome",
     `Review source: ${taskOwned ? "task-owned Cortex PR" : "inbound PR"}`,

@@ -121,6 +121,7 @@ test("spawnReviewRetro writes rewritten learnings and stamps done", () => {
   assert.match(prompt, /Agent review status: needs_author_changes/);
   assert.match(prompt, /The cache change is mostly sound/);
   assert.match(prompt, /Existing guidance/);
+  assert.match(prompt, /Perform static review only/);
 });
 
 test("review retro wording and context cover both review sources", () => {
