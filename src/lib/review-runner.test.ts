@@ -729,6 +729,24 @@ test("buildReviewWrapperPrompt gates follow-up comments on a changed finding sta
   );
 });
 
+test("review rounds require static inspection even with a custom prompt", () => {
+  const config = baseConfig({
+    review_learning_enabled: false,
+    review_prompt: "Check the changes carefully.",
+  });
+  const request = sampleRequest();
+  for (const prompt of [
+    buildReviewWrapperPrompt(config, request),
+    buildReviewTier1Prompt(config, request),
+    buildReviewReplyPrompt(config, request),
+    buildReviewReplyPrompt(config, request, undefined, true),
+  ]) {
+    assert.match(prompt, /Perform static review only/);
+    assert.match(prompt, /Do not install dependencies or tools, run tests .*build code/);
+    assert.match(prompt, /Rely on CI for execution/);
+  }
+});
+
 test("every round is told to publish comments and never leave an unsubmitted review", () => {
   const config = baseConfig({ review_learning_enabled: false });
   const cached = {
@@ -4828,6 +4846,7 @@ test("askFollowup allows stale summaries but still throws for active refreshes",
   assert.equal(result.runningError, "Summary is being refreshed for this PR.");
 
   const argsPayload = JSON.parse(readFileSync(argsFile, "utf-8"));
+  assert.match(argsPayload.stdin, /Perform static review only/);
   assert.match(argsPayload.stdin, /Summary head SHA: old-head/);
   assert.match(argsPayload.stdin, /Current head SHA: new-head/);
   assert.match(
@@ -4864,6 +4883,7 @@ test("askFollowup throws when the PR has no cached summary", () => {
 
 test("askFollowup resumes the cached session on the happy path", () => {
   const workspace = setupRunnerWorkspace("review-runner-followup-resume-");
+  const argsFile = path.join(workspace, "args.json");
   const scenarioFile = path.join(workspace, "scenario.json");
   writeJson(scenarioFile, {
     claude: {
@@ -4915,9 +4935,12 @@ test("askFollowup resumes the cached session on the happy path", () => {
     {
       ...prependBinToPath(workspace),
       FAKE_AGENT_SCENARIO_FILE: scenarioFile,
+      FAKE_AGENT_ARGS_FILE: argsFile,
     }
   );
 
+  const invocation = JSON.parse(readFileSync(argsFile, "utf-8"));
+  assert.match(invocation.stdin, /Perform static review only/);
   assert.equal(result.resumed, true);
   assert.equal(result.answer, "Answered via resume.");
   assert.equal(result.session_id, "claude-session-1");
