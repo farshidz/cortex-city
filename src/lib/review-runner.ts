@@ -214,11 +214,10 @@ const REVIEW_CONVERSATION_SEEN_SKEW_MS = 60_000;
 const REVIEWER_SEPARATE_FOLLOWUP_COMMENT_PREFIX =
   `${REVIEWER_GITHUB_COMMENT_PREFIX} **Separate follow-up suggested (non-blocking):**`;
 export const STATIC_REVIEW_INSTRUCTION = [
-  "Perform static review only. Inspect source, diffs, test code, and existing CI results and logs.",
+  "Perform static review only, even if repository instructions or previous reviews suggest local validation.",
   "Do not install dependencies or tools, run tests (even a single test), build code,",
   "run linters or type checkers, start services, or execute project code or scripts.",
-  "This applies even when repository instructions or prior reviews suggest local validation.",
-  "Rely on CI for execution. If evidence is missing, state what remains unverified.",
+  "Rely on CI for execution. Inspect code, diffs and CI logs. Flag missing evidence.",
 ].join(" ");
 
 const REVIEW_TOOL_INSTRUCTIONS = [
@@ -655,16 +654,11 @@ export function buildReviewWrapperPrompt(
       source === "task" ? config.reviewer_agent_prompt : undefined
     ),
     "",
-    "- Start the generated review with `## Summary` and put the summary before any findings.",
     [
-      "- The `## Summary` must always be a standalone, self-contained description of",
-      "the PR in its current state, written for a reader who has not seen any prior",
-      "review or summary. Describe what the PR does and your assessment of it as it",
-      "stands now. Do not write it as an update or a diff against a previous review:",
-      "no references to an earlier summary, to what changed since last time, or to",
-      'comments being "addressed", "resolved", or "still unresolved". Any such',
-      "follow-up or delta reasoning belongs in your GitHub comments and the agent",
-      "status only, never in the summary.",
+      "- Start the generated review with `## Summary` before any findings.",
+      "Describe and assess the current PR for a reader unfamiliar with prior reviews.",
+      "Keep comparisons with previous summaries, changes since last review, and",
+      "comment resolution history exclusively in GitHub comments and agent status.",
     ].join(" "),
     "- Then include `## Agent Status` with one exact line: `Agent status: <status>`.",
     `- The status must be one of: ${REVIEW_AGENT_STATUSES.join(", ")}.`,
